@@ -1,0 +1,47 @@
+/* Shrinker Studio - Exact Clone Benchmark Design Tokens */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* Reference Palette Hex Codes */
+  --c-e6f4ea: #e6f4ea;
+  --c-c8e6c9: #c8e6c9;
+  --c-a8d5ba: #a8d5ba;
+  --c-7bc67b: #7bc67b;
+  --c-4caf50: #4caf50;
+  --c-1e4d2b: #1e4d2b;
+  --c-1a1a1a: #1a1a1a;
+  --c-6b6b6b: #6b6b6b;
+  --c-22c55e: #22c55e;
+  --c-ffffff: #ffffff;
+  --c-f5f7f6: #f5f7f6;
+
+  /* Atmosphere & Glass Panels */
+  --bg-app: #f5f7f6;
+  --bg-surface: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(245, 247, 246, 0.2) 100%);
+  --bg-surface-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.48) 0%, rgba(245, 247, 246, 0.3) 100%);
+
+  --text-primary: #1a1a1a;
+  --text-secondary: #6b6b6b;
+  --text-muted: #8c8c8c;
+
+  --accent-primary: #1e4d2b;
+  --accent-primary-hover: #266138;
+  --accent-primary-subtle: rgba(123, 198, 123, 0.18);
+
+  --color-success: #22c55e;
+
+  --border-subtle: rgba(255, 255, 255, 0.85);
+  --border-medium: rgba(30, 77, 43, 0.18);
+
+  --shadow-xl: 0 12px 32px -10px rgba(30, 77, 43, 0.08), inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 1px 0 rgba(255, 255, 255, 0.25);
+
+  --radius-2xl: 20px;
+  --radius-xl: 14px;
+  --radius-lg: 12px;
+
+  --font-brand: 'Cinzel', serif;
+  --font-sans: 'Fauna One', serif;
+  --font-family: 'Fauna One', serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}

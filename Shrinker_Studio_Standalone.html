@@ -1,0 +1,2305 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shrinker Studio — 7-Layer Master Architecture Video Compressor</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <!-- Google Fonts: Cinzel (Title) & Fauna One (Paragraph / Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Fauna+One&display=swap" rel="stylesheet">
+
+  <!-- JSZip CDN for 100% Client-Side Instant ZIP Archiving -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    /* Exact Color Tokens & Architecture Variables */
+    :root {
+      --bg-card: rgba(244, 242, 233, 0.48);
+      --bg-card-hover: rgba(246, 244, 237, 0.56);
+      --bg-dropdown: rgba(242, 240, 230, 0.88);
+      --bg-dropdown-option-hover: rgba(35, 83, 50, 0.1);
+
+      --border-card: rgba(255, 255, 255, 0.75);
+      --border-subtle: rgba(46, 125, 86, 0.2);
+      --shadow-card: 0 12px 32px -10px rgba(15, 26, 19, 0.1);
+
+      --text-main: #142018;
+      --text-muted: #58665c;
+      --text-subtle: #79877d;
+
+      --accent-green: #235332;
+      --accent-green-hover: #2a613b;
+      --accent-green-badge: #2e7d56;
+
+      /* TWO EXCLUSIVE FONTS: Cinzel (Titles) & Fauna One (Paragraphs) */
+      --font-brand: 'Cinzel', serif;
+      --font-sans: 'Fauna One', serif;
+      --radius-panel: 22px;
+      --radius-card: 16px;
+
+      /* Apple / macOS Gold Standard Easy-Ease Curve */
+      --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: var(--font-sans);
+      background-color: #eae7dc;
+      color: var(--text-main);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================
+       CUSTOM ULTRA-SLEEK GLASS SCROLLBAR STYLING
+       ========================================== */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(35, 83, 50, 0.04);
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(35, 83, 50, 0.25);
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      transition: background 200ms ease;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(35, 83, 50, 0.5);
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(35, 83, 50, 0.25) rgba(35, 83, 50, 0.04);
+    }
+
+    /* ==========================================
+       ENTRANCE ANIMATION KEYFRAMES (Easy-Ease Curve)
+       ========================================== */
+    @keyframes bgVideoFadeIn {
+      0% { opacity: 0; filter: blur(30px); }
+      100% { opacity: 1; filter: blur(10px); }
+    }
+
+    @keyframes layerGridFadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes panelStaggerBlurFadeIn {
+      0% {
+        opacity: 0;
+        filter: blur(20px);
+        transform: translateY(22px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translateY(0px) scale(1);
+      }
+    }
+
+    /* ==========================================
+       LAYER 1: Smooth Ping-Pong Video Background ("Bg Video.mp4" - 0.5x Speed + 10px Gaussian Blur)
+       ========================================== */
+    #mainBgVideo {
+      position: fixed;
+      inset: -20px;
+      width: calc(100vw + 40px);
+      height: calc(100vh + 40px);
+      object-fit: cover;
+      z-index: 1;
+      pointer-events: none;
+      filter: blur(10px);
+      transform: scale(1.05);
+      animation: bgVideoFadeIn 1200ms var(--ease-apple) forwards;
+    }
+
+    /* Fallback image if video is loading */
+    #mainBgImage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image: url('BG.png');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
+
+    /* ==========================================
+       LAYER 2: Interactive Kinetic Grid (mouse reactive)
+       ========================================== */
+    #layer2_kineticCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      animation: layerGridFadeIn 1400ms var(--ease-apple) 200ms forwards;
+      opacity: 0;
+    }
+
+    /* ==========================================
+       LAYER 3: Ambient Glow / Light Rays / Bloom
+       ========================================== */
+    #layer3_ambientBloom {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: 
+        radial-gradient(ellipse at 50% -10%, rgba(255, 255, 240, 0.25) 0%, transparent 60%),
+        radial-gradient(circle at 90% 20%, rgba(230, 240, 225, 0.2) 0%, transparent 40%);
+      mix-blend-mode: overlay;
+      animation: layerGridFadeIn 1400ms var(--ease-apple) 100ms forwards;
+      opacity: 0;
+    }
+
+    /* ==========================================
+       LAYER 4: Glass Panels UI Layout (Staggered Easy-Ease Entrance Animations)
+       ========================================== */
+    .desktop-workspace {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      padding: 22px 28px;
+      gap: 16px;
+    }
+
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px) saturate(130%);
+      -webkit-backdrop-filter: blur(20px) saturate(130%);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--shadow-card);
+      transition: background 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+    }
+
+    .glass-panel:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .desktop-body {
+      flex: 1;
+      display: flex;
+      gap: 22px;
+      min-height: 0;
+    }
+
+    /* Staggered Panel 1: Left Sidebar */
+    .sidebar-panel {
+      width: 330px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      animation: panelStaggerBlurFadeIn 950ms var(--ease-apple) 220ms forwards;
+      opacity: 0;
+    }
+
+    .center-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      overflow-y: auto;
+      min-width: 0;
+      padding-right: 4px;
+    }
+
+    /* Staggered Panel 2: Hero Dropzone */
+    .hero-dropzone-panel {
+      animation: panelStaggerBlurFadeIn 950ms var(--ease-apple) 380ms forwards;
+      opacity: 0;
+    }
+
+    /* Staggered Panel 3: Recent Compressions */
+    .recent-compressions-panel {
+      animation: panelStaggerBlurFadeIn 950ms var(--ease-apple) 480ms forwards;
+      opacity: 0;
+    }
+
+    /* Staggered Panel 4: Right Settings Panel */
+    .settings-panel {
+      width: 360px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      animation: panelStaggerBlurFadeIn 950ms var(--ease-apple) 600ms forwards;
+      opacity: 0;
+    }
+
+    /* Staggered Panel 5: App Status Bar */
+    .app-statusbar {
+      height: 38px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      animation: panelStaggerBlurFadeIn 850ms var(--ease-apple) 700ms forwards;
+      opacity: 0;
+      font-family: var(--font-sans);
+    }
+
+    /* ==========================================
+       LAYER 7: Actual UI Content & Interactive Controls
+       ========================================== */
+    .interactive-content {
+      position: relative;
+      z-index: 7;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(35, 83, 50, 0.22);
+    }
+
+    .brand-title {
+      font-family: var(--font-brand);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .brand-subtext {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Navigation Items (Fauna One Font) */
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: background 200ms ease, color 200ms ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(244, 242, 233, 0.45);
+      color: var(--text-main);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-green);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(35, 83, 50, 0.24);
+    }
+
+    .section-label {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Presets Cards in Sidebar (3 CARDS ONLY: Balanced, By Target Size, By Percent) */
+    .presets-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preset-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(244, 242, 233, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      transition: background 250ms ease, border-color 250ms ease;
+      position: relative;
+    }
+
+    .preset-card:hover {
+      background: rgba(248, 246, 238, 0.62);
+      border-color: rgba(255, 255, 255, 0.85);
+    }
+
+    .preset-card.active {
+      background: rgba(35, 83, 50, 0.09);
+      border: 1.5px solid #2e7d56;
+      box-shadow: 0 2px 10px rgba(46, 125, 86, 0.08);
+    }
+
+    .preset-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-green);
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .preset-card.active .preset-icon {
+      background: #2e7d56;
+      color: #ffffff;
+    }
+
+    .preset-title {
+      font-family: var(--font-brand);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .preset-desc {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .active-badge-check {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2e7d56;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(46, 125, 86, 0.3);
+    }
+
+    /* Hero Dropzone (Cinzel Title) */
+    .hero-dropzone {
+      padding: 56px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 2px dashed rgba(35, 83, 50, 0.2);
+      border-radius: var(--radius-panel);
+      cursor: pointer;
+      transition: background 250ms ease, border-color 250ms ease;
+    }
+
+    .hero-dropzone:hover, .hero-dropzone.dragover {
+      border-color: rgba(35, 83, 50, 0.45);
+      background: rgba(246, 244, 236, 0.58);
+    }
+
+    .dropzone-icon-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(35, 83, 50, 0.07);
+      border: 1px solid rgba(35, 83, 50, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-green);
+      margin-bottom: 20px;
+    }
+
+    .dropzone-h2 {
+      font-family: var(--font-brand);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .dropzone-sub {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .btn-browse {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 30px;
+      border-radius: 12px;
+      background: var(--accent-green);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(35, 83, 50, 0.22);
+      transition: background 200ms ease, box-shadow 200ms ease;
+    }
+
+    .btn-browse:hover {
+      background: var(--accent-green-hover);
+      box-shadow: 0 6px 18px rgba(35, 83, 50, 0.28);
+    }
+
+    /* Recent Compressions Queue Panel (Cinzel Title & Fauna One Details) */
+    .recent-panel {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .recent-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-brand);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .recent-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-sans);
+    }
+
+    .btn-clear-queue {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      background: rgba(201, 92, 92, 0.12);
+      color: #c95c5c;
+      border: 1px solid rgba(201, 92, 92, 0.2);
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .btn-clear-queue:hover {
+      background: rgba(201, 92, 92, 0.22);
+      border-color: rgba(201, 92, 92, 0.35);
+    }
+
+    .empty-box {
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: var(--font-sans);
+    }
+
+    .empty-icon-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(35, 83, 50, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* Right Settings Panel Items (Cinzel Title & Fauna One Form Labels) */
+    .settings-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-brand);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(244, 242, 233, 0.42);
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .form-label {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* UNIT TOGGLE (MB vs KB) */
+    .unit-toggle-group {
+      display: inline-flex;
+      background: rgba(35, 83, 50, 0.08);
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid rgba(35, 83, 50, 0.15);
+    }
+
+    .unit-btn {
+      padding: 2px 10px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+
+    .unit-btn.active {
+      background: var(--accent-green);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(35, 83, 50, 0.2);
+    }
+
+    /* PURE LIQUID GLASS DROPDOWN COMPONENT (Fauna One Font) */
+    .custom-dropdown {
+      position: relative;
+      width: 100%;
+    }
+
+    .custom-dropdown-trigger {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: rgba(244, 242, 233, 0.6);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 200ms ease, border-color 200ms ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .custom-dropdown-trigger:hover {
+      background: rgba(248, 246, 238, 0.75);
+      border-color: rgba(46, 125, 86, 0.4);
+    }
+
+    .custom-dropdown-trigger.open {
+      border-color: #2e7d56;
+      box-shadow: 0 0 0 2px rgba(35, 83, 50, 0.12);
+      background: rgba(248, 246, 238, 0.85);
+    }
+
+    .trigger-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-dropdown-trigger .trigger-arrow {
+      transition: transform 200ms ease;
+      color: var(--accent-green);
+    }
+
+    .custom-dropdown-trigger.open .trigger-arrow {
+      transform: rotate(180deg);
+    }
+
+    .custom-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--bg-dropdown);
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(15, 26, 19, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      font-family: var(--font-sans);
+    }
+
+    .custom-dropdown-menu.open {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .dropdown-option {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .dropdown-option:hover {
+      background: var(--bg-dropdown-option-hover);
+      color: var(--accent-green);
+    }
+
+    .dropdown-option.selected {
+      background: rgba(35, 83, 50, 0.14);
+      color: var(--accent-green);
+      font-weight: 700;
+    }
+
+    .dropdown-option .option-check {
+      margin-left: auto;
+      color: var(--accent-green);
+      font-weight: 800;
+    }
+
+    input[type="number"], input[type="range"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(35, 83, 50, 0.18);
+      background: rgba(244, 242, 233, 0.6);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent-green);
+    }
+
+    .form-subtext {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .btn-compress-now {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--accent-green);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(35, 83, 50, 0.25);
+      transition: background 200ms ease, box-shadow 200ms ease;
+    }
+
+    .btn-compress-now:hover {
+      background: var(--accent-green-hover);
+      box-shadow: 0 6px 20px rgba(35, 83, 50, 0.32);
+    }
+
+    .security-notice {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .security-notice strong {
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Queue List */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-family: var(--font-sans);
+    }
+
+    .queue-card-item {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: rgba(35, 83, 50, 0.1);
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent-green);
+      width: 0%;
+      transition: width 80ms ease-out;
+    }
+
+    /* Side-by-Side Modal Backdrop & Universal Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 26, 19, 0.7);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+      font-family: var(--font-sans);
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 880px;
+      max-height: 85vh;
+      background: rgba(244, 242, 233, 0.95);
+      backdrop-filter: blur(36px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 20px 26px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-brand);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-close-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      transition: background 160ms ease;
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(0,0,0,0.06);
+    }
+
+    .modal-body {
+      padding: 24px 26px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: 13px;
+    }
+
+    .history-table th {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 2px solid rgba(35, 83, 50, 0.15);
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .history-table td {
+      padding: 14px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      color: var(--text-main);
+    }
+
+    .history-table tr:hover td {
+      background: rgba(35, 83, 50, 0.04);
+    }
+  </style>
+</head>
+<body>
+
+<!-- LAYER 1: Fallback BG Image -->
+<div id="mainBgImage"></div>
+
+<!-- LAYER 1: Smooth Ping-Pong Video Background ("Bg Video.mp4" - 0.5x Slow Motion + 10px Gaussian Blur) -->
+<video id="mainBgVideo" src="Bg Video.mp4" muted playsinline></video>
+
+<!-- LAYER 2: Interactive Kinetic Grid (mouse reactive) -->
+<canvas id="layer2_kineticCanvas"></canvas>
+
+<!-- LAYER 3: Ambient Glow / Light Rays / Bloom -->
+<div id="layer3_ambientBloom"></div>
+
+<!-- LAYER 4 & LAYER 7: Glass Panels UI Containers + Interactive Content Controls -->
+<div class="desktop-workspace">
+  <div class="desktop-body">
+    <!-- Stagger 1: Left Sidebar -->
+    <aside class="glass-panel sidebar-panel">
+      <!-- Logo Header -->
+      <div class="brand-header interactive-content">
+        <div class="brand-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Shrinker Studio</div>
+          <div class="brand-subtext">VIDEO COMPRESSOR</div>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="nav-list interactive-content">
+        <button class="nav-btn active" id="navCompressBtn" onclick="switchNavTab('compress')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Compress Studio</span>
+        </button>
+        <button class="nav-btn" id="navHistoryBtn" onclick="switchNavTab('history')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 16 14"/></svg>
+          <span>History</span>
+        </button>
+        <button class="nav-btn" id="navSettingsBtn" onclick="switchNavTab('settings')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <!-- Compression Presets Section (3 SIDEBAR CARDS ONLY: Balanced, By Target Size, By Percent) -->
+      <div class="section-label interactive-content">COMPRESSION PRESETS</div>
+      <div class="presets-list interactive-content">
+        <div id="presetCard_balanced" class="preset-card active" onclick="selectSidebarPreset('balanced')">
+          <div class="preset-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <div class="preset-title">Balanced <span style="font-size:10px; opacity:0.8;">(Recommended)</span></div>
+            <div class="preset-desc">Optimal balance of quality & small file size</div>
+          </div>
+          <div class="active-badge-check">✓</div>
+        </div>
+
+        <div id="presetCard_custom" class="preset-card" onclick="selectSidebarPreset('custom')">
+          <div class="preset-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          </div>
+          <div>
+            <div class="preset-title">By Target Size <span style="font-size:10px; opacity:0.8;">(MB / KB)</span></div>
+            <div class="preset-desc">Set exact target file size limit in MB or KB</div>
+          </div>
+        </div>
+
+        <div id="presetCard_percent" class="preset-card" onclick="selectSidebarPreset('percent')">
+          <div class="preset-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          </div>
+          <div>
+            <div class="preset-title">By Percent <span style="font-size:10px; opacity:0.8;">(Custom Level)</span></div>
+            <div class="preset-desc">Adjust compression quality level percentage</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 2. Compression Studio View Wrapper -->
+    <div id="compressionStudioView" style="display: flex; flex: 1; gap: 20px;">
+      <!-- Center Workspace -->
+      <main class="center-workspace" id="centerWorkspace">
+        <!-- Stagger 2: Hero Glass Upload Dropzone -->
+        <section id="dropzone" class="glass-panel hero-dropzone hero-dropzone-panel interactive-content">
+          <input type="file" id="fileInput" multiple accept="video/*" style="display: none;">
+          <div class="dropzone-icon-circle">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="dropzone-h2">Drop your videos here</div>
+          <div class="dropzone-sub">or</div>
+          <button id="selectFileBtn" class="btn-browse">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Browse Files
+          </button>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 18px;">Supports MP4, MOV, MKV, AVI and more</div>
+        </section>
+
+        <!-- Stagger 3: Recent Compressions Queue Panel -->
+        <section class="glass-panel recent-panel recent-compressions-panel interactive-content" id="recentCompressionsSection">
+          <div class="recent-header">
+            <span>Recent Compressions</span>
+            <div class="recent-header-actions">
+              <button id="downloadZipBtnHeader" class="btn-browse" style="display: none; padding: 6px 14px; font-size: 12px;" onclick="downloadAllAsZip()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                <span>Download All (.ZIP)</span>
+              </button>
+              <button id="downloadAllBtnHeader" class="btn-browse" style="display: none; padding: 6px 14px; font-size: 12px; background: rgba(244,242,233,0.7); color: var(--text-main); border: 1px solid rgba(0,0,0,0.1);" onclick="downloadAllCompleted()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Separate Files</span>
+              </button>
+              <button id="clearQueueBtn" class="btn-clear-queue" style="display: none;" onclick="clearQueue()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                <span>Clear Queue</span>
+              </button>
+              <span class="view-all-link" style="cursor: pointer; font-size: 13px; color: var(--accent-green); font-weight: 700;" onclick="openHistoryModal()">View All ›</span>
+            </div>
+          </div>
+
+          <div id="queueContainer" class="queue-list">
+            <div id="emptyQueueBox" class="empty-box">
+              <div class="empty-icon-circle">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              </div>
+              <div style="font-size: 15px; font-weight: 700; color: var(--text-main);">No videos compressed yet</div>
+              <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Your compressed videos will appear here.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Panel - Compression Settings -->
+      <aside class="glass-panel settings-panel interactive-content" id="settingsPanel">
+        <div class="settings-title">
+          <span>Compression Settings</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </div>
+
+        <!-- 1. CUSTOM PRESET DROPDOWN -->
+        <div class="form-group">
+          <label class="form-label">Compression Preset</label>
+          <div class="custom-dropdown" id="dropdownPreset">
+            <button class="custom-dropdown-trigger" type="button" onclick="toggleDropdown('dropdownPreset')">
+              <span class="trigger-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Balanced (Recommended)</span>
+              </span>
+              <svg class="trigger-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="custom-dropdown-menu">
+              <div class="dropdown-option selected" data-value="balanced" onclick="selectDropdownOption('dropdownPreset', 'balanced', '<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.2\'><path d=\'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\'/></svg><span>Balanced (Recommended)</span>')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Balanced (Recommended)</span>
+                <span class="option-check">✓</span>
+              </div>
+              <div class="dropdown-option" data-value="custom" onclick="selectDropdownOption('dropdownPreset', 'custom', '<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.2\'><circle cx=\'12\' cy=\'12\' r=\'10\'/><circle cx=\'12\' cy=\'12\' r=\'6\'/><circle cx=\'12\' cy=\'12\' r=\'2\'/></svg><span>By Target Size (MB / KB)</span>')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                <span>By Target Size (MB / KB)</span>
+              </div>
+              <div class="dropdown-option" data-value="percent" onclick="selectDropdownOption('dropdownPreset', 'percent', '<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.2\'><line x1=\'19\' y1=\'5\' x2=\'5\' y2=\'19\'/><circle cx=\'6.5\' cy=\'6.5\' r=\'2.5\'/><circle cx=\'17.5\' cy=\'17.5\' r=\'2.5\'/></svg><span>By Percent (Custom Level)</span>')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+                <span>By Percent (Custom Level)</span>
+              </div>
+              <div class="dropdown-option" data-value="discord" onclick="selectDropdownOption('dropdownPreset', 'discord', '<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'#5865f2\' stroke-width=\'2.2\'><path d=\'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\'/></svg><span>Discord / Email (25MB Limit)</span>')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5865f2" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Discord / Email (25MB Limit)</span>
+              </div>
+              <div class="dropdown-option" data-value="whatsapp" onclick="selectDropdownOption('dropdownPreset', 'whatsapp', '<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'#25d366\' stroke-width=\'2.2\'><rect x=\'5\' y=\'2\' width=\'14\' height=\'20\' rx=\'2\' ry=\'2\'/><line x1=\'12\' y1=\'18\' x2=\'12.01\' y2=\'18\'/></svg><span>WhatsApp / Mobile (16MB Limit)</span>')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#25d366" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                <span>WhatsApp / Mobile (16MB Limit)</span>
+              </div>
+              <div class="dropdown-option" data-value="5mb" onclick="selectDropdownOption('dropdownPreset', '5mb', '<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'#ff9800\' stroke-width=\'2.2\'><polygon points=\'13 2 3 14 12 14 11 22 21 10 12 10 13 2\'/></svg><span>Ultra Small File (5MB Target)</span>')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Ultra Small File (5MB Target)</span>
+              </div>
+              <div class="dropdown-option" data-value="max" onclick="selectDropdownOption('dropdownPreset', 'max', '<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'#f44336\' stroke-width=\'2.2\'><path d=\'M8.5 14.5A2.5 2.5 0 0 0 11 17c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.17-.61-1.59l-.02-.02C12.16 12.16 11.5 11.21 11.5 10c0-1.89 1.4-3.57 3.25-3.92.51 1.25.32 2.76-.56 3.82.91.24 1.8.84 2.31 1.69.64 1.05.74 2.35.34 3.49C16.14 17.27 14.18 19 11.83 19c-3.13 0-5.67-2.48-5.67-5.54 0-2.31 1.42-4.32 3.49-5.17-.18 1.13.1 2.31.85 3.21z\'/></svg><span>Maximum Compression</span>')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f44336" stroke-width="2.2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 17c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.17-.61-1.59l-.02-.02C12.16 12.16 11.5 11.21 11.5 10c0-1.89 1.4-3.57 3.25-3.92.51 1.25.32 2.76-.56 3.82.91.24 1.8.84 2.31 1.69.64 1.05.74 2.35.34 3.49C16.14 17.27 14.18 19 11.83 19c-3.13 0-5.67-2.48-5.67-5.54 0-2.31 1.42-4.32 3.49-5.17-.18 1.13.1 2.31.85 3.21z"/></svg>
+                <span>Maximum Compression</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-subtext" id="presetDesc">Best balance between quality and size.</div>
+        </div>
+
+        <!-- TARGET SIZE INPUT WITH MB & KB UNIT TOGGLE -->
+        <div class="form-group" id="customMbGroup" style="display: none;">
+          <label class="form-label">
+            <span>Target File Size</span>
+            <div class="unit-toggle-group">
+              <button type="button" class="unit-btn active" id="unitMBBtn" onclick="setTargetUnit('MB')">MB</button>
+              <button type="button" class="unit-btn" id="unitKBBtn" onclick="setTargetUnit('KB')">KB</button>
+            </div>
+          </label>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="number" id="customTargetVal" min="1" max="500000" value="10" placeholder="e.g. 10">
+            <span id="unitTextLabel" style="font-size: 13px; font-weight: 700; color: var(--accent-green);">MB</span>
+          </div>
+        </div>
+
+        <!-- COMPRESSION LEVEL SLIDER (ONLY SHOWN WHEN BY PERCENT IS SELECTED!) -->
+        <div class="form-group" id="percentGroup" style="display: none;">
+          <div class="form-label">
+            <span>Compression Level</span>
+            <span id="qualityValText" style="color: var(--accent-green);">75%</span>
+          </div>
+          <input type="range" id="qualitySlider" min="20" max="95" value="75">
+          <div class="form-subtext">Lower size, same great quality.</div>
+        </div>
+
+        <!-- 2. CUSTOM RESOLUTION DROPDOWN -->
+        <div class="form-group">
+          <label class="form-label">Resolution</label>
+          <div class="custom-dropdown" id="dropdownResolution">
+            <button class="custom-dropdown-trigger" type="button" onclick="toggleDropdown('dropdownResolution')">
+              <span class="trigger-label">Keep Original</span>
+              <svg class="trigger-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="custom-dropdown-menu">
+              <div class="dropdown-option selected" data-value="original" onclick="selectDropdownOption('dropdownResolution', 'original', 'Keep Original')">
+                <span>Keep Original</span> <span class="option-check">✓</span>
+              </div>
+              <div class="dropdown-option" data-value="1080p" onclick="selectDropdownOption('dropdownResolution', '1080p', '1080p Full HD')">
+                <span>1080p Full HD</span>
+              </div>
+              <div class="dropdown-option" data-value="720p" onclick="selectDropdownOption('dropdownResolution', '720p', '720p HD')">
+                <span>720p HD</span>
+              </div>
+              <div class="dropdown-option" data-value="480p" onclick="selectDropdownOption('dropdownResolution', '480p', '480p SD')">
+                <span>480p SD</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. CUSTOM FORMAT DROPDOWN -->
+        <div class="form-group">
+          <label class="form-label">Format</label>
+          <div class="custom-dropdown" id="dropdownFormat">
+            <button class="custom-dropdown-trigger" type="button" onclick="toggleDropdown('dropdownFormat')">
+              <span class="trigger-label">MP4 (H.264)</span>
+              <svg class="trigger-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="custom-dropdown-menu">
+              <div class="dropdown-option selected" data-value="mp4" onclick="selectDropdownOption('dropdownFormat', 'mp4', 'MP4 (H.264)')">
+                <span>MP4 (H.264)</span> <span class="option-check">✓</span>
+              </div>
+              <div class="dropdown-option" data-value="webm" onclick="selectDropdownOption('dropdownFormat', 'webm', 'WEBM (VP9)')">
+                <span>WEBM (VP9)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="compressNowBtn" class="btn-compress-now">
+          <span>Compress Now</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        </button>
+
+        <div class="security-notice">
+          <strong>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            100% Private & Secure
+          </strong>
+          <span>Your videos never leave your device. Everything is processed locally.</span>
+        </div>
+      </aside>
+    </div>
+
+
+  </div>
+
+  <!-- Stagger 5: App Status Bar -->
+  <footer class="glass-panel app-statusbar interactive-content">
+    <div>
+      <span class="status-dot"></span>
+      <span style="margin-left: 8px; font-weight: 600;">Status: <span style="color: var(--accent-green);">Kinetic Grid Engine Active</span></span>
+    </div>
+    <div>Zero-NPM Engine • 100% Local • <strong style="color: var(--accent-green);">GPU Accelerated</strong></div>
+  </footer>
+</div>
+
+<!-- All Compressions History Modal -->
+<div id="historyModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>Compression History</span>
+      <button class="modal-close-btn" onclick="closeHistoryModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="historyModalContent">
+        <!-- Dynamic History Table -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Global App Preferences & Settings Modal -->
+<div id="globalSettingsModal" class="modal-backdrop">
+  <div class="modal-card" style="max-width: 600px;">
+    <div class="modal-header">
+      <span>Studio Preferences & Settings</span>
+      <button class="modal-close-btn" onclick="closeGlobalSettingsModal()">✕</button>
+    </div>
+    <div class="modal-body" style="gap: 16px;">
+      <div class="form-group">
+        <label class="form-label" style="font-weight: 700;">Hardware Encoding Acceleration</label>
+        <div style="font-size: 12px; color: var(--text-muted);">Use WebCodecs & WebGPU for 10x faster encoding on supported browsers</div>
+        <div style="margin-top: 6px; font-size: 13px; color: var(--accent-green); font-weight: 700;">✓ Enabled (GPU Accelerated)</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" style="font-weight: 700;">Background Animation Effects</label>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+          <span style="font-size: 12px; color: var(--text-muted);">0.5x Slow-Mo Reverse Ping-Pong Video</span>
+          <button class="unit-btn active" id="toggleBgVideoBtn" onclick="toggleBgVideoSetting()">ON</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" style="font-weight: 700;">Kinetic Physics Grid</label>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+          <span style="font-size: 12px; color: var(--text-muted);">Layer 2 Interactive Mouse Particle Grid</span>
+          <button class="unit-btn active" id="toggleKineticBtn" onclick="toggleKineticGridSetting()">ON</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" style="font-weight: 700;">Default Presets</label>
+        <div style="font-size: 12px; color: var(--text-muted);">Default Compression Preset: <strong>Balanced (H.264)</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Side-by-Side Comparison Modal -->
+<div id="compareModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span id="modalTitle">Compression Comparison</span>
+      <button class="modal-close-btn" id="closeModalBtn">✕</button>
+    </div>
+    <div style="padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: rgba(35,83,50,0.08); padding: 16px; border-radius: 14px;">
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted);">Original Size</div>
+          <div id="modalOrigSize" style="font-size: 18px; font-weight: 700;">-</div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted);">Compressed Size</div>
+          <div id="modalCompSize" style="font-size: 18px; font-weight: 700; color: var(--accent-green);">-</div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted);">Space Saved</div>
+          <div id="modalSavedRatio" style="font-size: 18px; font-weight: 700; color: #b8860b;">-</div>
+        </div>
+      </div>
+
+      <div style="display: flex; height: 360px; background: #000; border-radius: 16px; overflow: hidden; position: relative;">
+        <div style="width: 50%; height: 100%; position: relative; border-right: 2px solid var(--accent-green);">
+          <video id="modalOrigVideo" style="width: 100%; height: 100%; object-fit: contain;" muted loop></video>
+          <div style="position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.8); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px;">Original</div>
+        </div>
+        <div style="flex: 1; height: 100%; position: relative;">
+          <video id="modalCompVideo" style="width: 100%; height: 100%; object-fit: contain;" muted loop></video>
+          <div style="position: absolute; top: 12px; right: 12px; background: var(--accent-green); color: #fff; font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 12px;">Compressed</div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between;">
+        <button id="modalPlayBtn" class="btn-browse">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Play Sync Playback</span>
+        </button>
+        <button id="modalSaveBtn" class="btn-browse">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>Save Compressed Video</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // LAYER 1: Smooth Ping-Pong Video Controller for "Bg Video.mp4" (0.5x Speed + 10px Blur)
+  let bgVideoPlaying = true;
+  (function initPingPongBgVideo() {
+    const video = document.getElementById('mainBgVideo');
+    if (!video) return;
+
+    let isReversing = false;
+    let lastTimestamp = null;
+    const speedRate = 0.5;
+
+    video.muted = true;
+    video.playsInline = true;
+    video.playbackRate = speedRate;
+
+    video.play().catch(() => {});
+
+    function stepPingPong(timestamp) {
+      if (!bgVideoPlaying) return;
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const delta = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      if (!video.duration || isNaN(video.duration)) {
+        requestAnimationFrame(stepPingPong);
+        return;
+      }
+
+      if (!isReversing) {
+        if (video.currentTime >= video.duration - 0.08) {
+          isReversing = true;
+          video.pause();
+        }
+      } else {
+        const newTime = video.currentTime - (delta * speedRate);
+        if (newTime <= 0.08) {
+          video.currentTime = 0;
+          isReversing = false;
+          video.playbackRate = speedRate;
+          video.play().catch(() => {});
+        } else {
+          video.currentTime = newTime;
+        }
+      }
+
+      requestAnimationFrame(stepPingPong);
+    }
+
+    requestAnimationFrame(stepPingPong);
+  })();
+
+  // LAYER 2: Interactive Kinetic Physics Grid
+  let kineticGridActive = true;
+  (function initLayer2KineticGrid() {
+    const canvas = document.getElementById('layer2_kineticCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+
+    let gridPoints = [];
+    const spacing = 48;
+    const influenceRadius = 140;
+    const springStrength = 0.08;
+    const damping = 0.82;
+    const mouse = { x: -1000, y: -1000, targetX: -1000, targetY: -1000 };
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.scale(dpr, dpr);
+
+      gridPoints = [];
+      const cols = Math.ceil(width / spacing) + 1;
+      const rows = Math.ceil(height / spacing) + 1;
+
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          const x = i * spacing;
+          const y = j * spacing;
+          gridPoints.push({ x, y, originX: x, originY: y, vx: 0, vy: 0 });
+        }
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('mousemove', (e) => {
+      mouse.targetX = e.clientX;
+      mouse.targetY = e.clientY;
+    }, { passive: true });
+
+    resizeCanvas();
+
+    function render() {
+      if (!kineticGridActive) {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        requestAnimationFrame(render);
+        return;
+      }
+
+      mouse.x += (mouse.targetX - mouse.x) * 0.15;
+      mouse.y += (mouse.targetY - mouse.y) * 0.15;
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const dotColor = 'rgba(35, 83, 50, 0.07)';
+      const activeDotColor = 'rgba(35, 83, 50, 0.45)';
+
+      for (let i = 0; i < gridPoints.length; i++) {
+        const pt = gridPoints[i];
+        const dx = mouse.x - pt.x;
+        const dy = mouse.y - pt.y;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < influenceRadius * influenceRadius && distSq > 0) {
+          const dist = Math.sqrt(distSq);
+          const force = (1 - dist / influenceRadius) * 4.5;
+          const angle = Math.atan2(dy, dx);
+
+          pt.vx -= Math.cos(angle) * force;
+          pt.vy -= Math.sin(angle) * force;
+        }
+
+        const springX = (pt.originX - pt.x) * springStrength;
+        const springY = (pt.originY - pt.y) * springStrength;
+
+        pt.vx = (pt.vx + springX) * damping;
+        pt.vy = (pt.vy + springY) * damping;
+
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+
+        const isDisplaced = Math.abs(pt.x - pt.originX) > 0.5 || Math.abs(pt.y - pt.originY) > 0.5;
+        ctx.fillStyle = isDisplaced ? activeDotColor : dotColor;
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isDisplaced ? 1.8 : 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    render();
+  })();
+
+  // 100% CLIENT-SIDE INSTANT ZIP ARCHIVER FUNCTION
+  window.downloadAllAsZip = async function() {
+    const completedItems = queue.filter(i => i.status === 'completed' && i.outputBlob);
+    if (completedItems.length === 0) return;
+
+    const btnZip = document.getElementById('downloadZipBtnHeader');
+    const origText = btnZip ? btnZip.querySelector('span').innerText : '';
+    if (btnZip) btnZip.querySelector('span').innerText = 'Creating ZIP...';
+
+    try {
+      if (window.JSZip) {
+        const zip = new JSZip();
+        completedItems.forEach(item => {
+          const fileName = item.file.name.replace(/\.[^/.]+$/, "") + "_compressed.mp4";
+          zip.file(fileName, item.outputBlob);
+        });
+
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(zipBlob);
+        a.download = "Shrinker_Studio_Compressed_Videos.zip";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } else {
+        downloadAllCompleted();
+      }
+    } catch {
+      downloadAllCompleted();
+    } finally {
+      if (btnZip) btnZip.querySelector('span').innerText = origText;
+    }
+  };
+
+  // HISTORY MODAL LOGIC
+  window.openHistoryModal = function() {
+    const modal = document.getElementById('historyModal');
+    const content = document.getElementById('historyModalContent');
+
+    const completedItems = queue.filter(i => i.status === 'completed');
+
+    if (completedItems.length === 0) {
+      content.innerHTML = `
+        <div class="empty-box">
+          <div class="empty-icon-circle">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 16 14"/></svg>
+          </div>
+          <div style="font-size: 16px; font-weight: 700; color: var(--text-main);">History is Empty</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Completed compression tasks will be logged here.</div>
+        </div>
+      `;
+    } else {
+      let rowsHTML = completedItems.map(item => `
+        <tr>
+          <td><strong>${item.file.name}</strong></td>
+          <td>${item.originalSizeMB} MB</td>
+          <td style="color: var(--accent-green); font-weight: 700;">${item.compressedSizeMB} MB</td>
+          <td style="color: #b8860b; font-weight: 700;">${item.savedRatio}% Space Saved</td>
+          <td><span style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(35,83,50,0.1); color: var(--accent-green);">${item.config.preset}</span></td>
+          <td style="display: flex; gap: 6px;">
+            <button class="btn-browse" style="padding: 4px 10px; font-size: 11px;" onclick="downloadItem('${item.id}')">Download</button>
+            <button class="btn-browse" style="padding: 4px 10px; font-size: 11px; background: rgba(244,242,233,0.7); color: var(--text-main); border: 1px solid rgba(0,0,0,0.1);" onclick="openCompareModal('${item.id}')">Compare</button>
+          </td>
+        </tr>
+      `).join('');
+
+      content.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <div style="font-size: 14px; color: var(--text-muted);">${completedItems.length} Video${completedItems.length > 1 ? 's' : ''} Compressed</div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-browse" style="padding: 6px 14px; font-size: 12px;" onclick="downloadAllAsZip()">Download All (.ZIP)</button>
+            <button class="btn-browse" style="padding: 6px 14px; font-size: 12px; background: rgba(244,242,233,0.7); color: var(--text-main); border: 1px solid rgba(0,0,0,0.1);" onclick="downloadAllCompleted()">Separate Files</button>
+          </div>
+        </div>
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>File Name</th>
+              <th>Original Size</th>
+              <th>Compressed</th>
+              <th>Savings</th>
+              <th>Preset</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHTML}
+          </tbody>
+        </table>
+      `;
+    }
+
+    modal.classList.add('open');
+  };
+
+  window.closeHistoryModal = function() {
+    document.getElementById('historyModal').classList.remove('open');
+    document.getElementById('navHistoryBtn').classList.remove('active');
+    document.getElementById('navCompressBtn').classList.add('active');
+  };
+
+  // GLOBAL PREFERENCES SETTINGS MODAL LOGIC
+  window.openGlobalSettingsModal = function() {
+    document.getElementById('globalSettingsModal').classList.add('open');
+  };
+
+  window.closeGlobalSettingsModal = function() {
+    document.getElementById('globalSettingsModal').classList.remove('open');
+    document.getElementById('navSettingsBtn').classList.remove('active');
+    document.getElementById('navCompressBtn').classList.add('active');
+  };
+
+  window.toggleBgVideoSetting = function() {
+    const video = document.getElementById('mainBgVideo');
+    const btn = document.getElementById('toggleBgVideoBtn');
+    bgVideoPlaying = !bgVideoPlaying;
+
+    if (bgVideoPlaying) {
+      video.play().catch(() => {});
+      btn.innerText = 'ON';
+      btn.classList.add('active');
+    } else {
+      video.pause();
+      btn.innerText = 'OFF';
+      btn.classList.remove('active');
+    }
+  };
+
+  window.toggleKineticGridSetting = function() {
+    const btn = document.getElementById('toggleKineticBtn');
+    kineticGridActive = !kineticGridActive;
+
+    if (kineticGridActive) {
+      btn.innerText = 'ON';
+      btn.classList.add('active');
+    } else {
+      btn.innerText = 'OFF';
+      btn.classList.remove('active');
+    }
+  };
+
+  // Custom Dropdowns Logic & State
+  const currentPresetState = {
+    preset: 'balanced',
+    resolution: 'original',
+    format: 'mp4',
+    targetUnit: 'MB'
+  };
+  // Resolution Studio removed — resolution field kept only for compression config compatibility
+
+  window.setTargetUnit = function(unit) {
+    currentPresetState.targetUnit = unit;
+    const mbBtn = document.getElementById('unitMBBtn');
+    const kbBtn = document.getElementById('unitKBBtn');
+    const label = document.getElementById('unitTextLabel');
+
+    if (unit === 'MB') {
+      mbBtn.classList.add('active');
+      kbBtn.classList.remove('active');
+      label.innerText = 'MB';
+    } else {
+      kbBtn.classList.add('active');
+      mbBtn.classList.remove('active');
+      label.innerText = 'KB';
+    }
+  };
+
+  window.switchNavTab = function(tab) {
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    if (tab === 'compress') {
+      const btn = document.getElementById('navCompressBtn');
+      if (btn) btn.classList.add('active');
+      const dropzone = document.getElementById('dropzone');
+      if (dropzone) dropzone.scrollIntoView({ behavior: 'smooth' });
+    } else if (tab === 'history') {
+      const btn = document.getElementById('navHistoryBtn');
+      if (btn) btn.classList.add('active');
+      if (typeof openHistoryModal === 'function') openHistoryModal();
+    } else if (tab === 'settings') {
+      const btn = document.getElementById('navSettingsBtn');
+      if (btn) btn.classList.add('active');
+      openGlobalSettingsModal();
+    }
+  };
+
+  window.toggleDropdown = function(id) {
+    const dropdown = document.getElementById(id);
+    if (!dropdown) return;
+    const trigger = dropdown.querySelector('.custom-dropdown-trigger');
+    const menu = dropdown.querySelector('.custom-dropdown-menu');
+
+    const isOpen = menu.classList.contains('open');
+
+    document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('open'));
+    document.querySelectorAll('.custom-dropdown-trigger').forEach(t => t.classList.remove('open'));
+
+    if (!isOpen) {
+      trigger.classList.add('open');
+      menu.classList.add('open');
+    }
+  };
+
+  window.selectDropdownOption = function(dropdownId, value, labelHTML) {
+    const dropdown = document.getElementById(dropdownId);
+    if (!dropdown) return;
+
+    const trigger = dropdown.querySelector('.custom-dropdown-trigger');
+    const menu = dropdown.querySelector('.custom-dropdown-menu');
+    const label = trigger.querySelector('.trigger-label');
+
+    label.innerHTML = labelHTML;
+
+    menu.querySelectorAll('.dropdown-option').forEach(opt => {
+      opt.classList.remove('selected');
+      const check = opt.querySelector('.option-check');
+      if (check) check.remove();
+      if (opt.getAttribute('data-value') === value) {
+        opt.classList.add('selected');
+        const newCheck = document.createElement('span');
+        newCheck.className = 'option-check';
+        newCheck.innerText = '✓';
+        opt.appendChild(newCheck);
+      }
+    });
+
+    trigger.classList.remove('open');
+    menu.classList.remove('open');
+
+    if (dropdownId === 'dropdownPreset') {
+      currentPresetState.preset = value;
+      const customMbGroup = document.getElementById('customMbGroup');
+      const percentGroup = document.getElementById('percentGroup');
+      const presetDesc = document.getElementById('presetDesc');
+
+      if (value === 'custom') {
+        customMbGroup.style.display = 'flex';
+        percentGroup.style.display = 'none';
+        presetDesc.innerText = 'Calculates exact bitrate for target MB or KB size.';
+      } else if (value === 'percent') {
+        customMbGroup.style.display = 'none';
+        percentGroup.style.display = 'flex';
+        presetDesc.innerText = 'Custom percentage slider compression level.';
+      } else {
+        customMbGroup.style.display = 'none';
+        percentGroup.style.display = 'none';
+        if (value === 'balanced') presetDesc.innerText = 'Best balance between quality and size.';
+        if (value === 'discord') presetDesc.innerText = 'Compresses target video to fit under 25MB limit.';
+        if (value === 'whatsapp') presetDesc.innerText = 'Optimized for instant mobile messaging limit.';
+        if (value === '5mb') presetDesc.innerText = 'High compression to fit under 5MB target.';
+        if (value === 'max') presetDesc.innerText = 'Aggressive space reduction with lower quality.';
+      }
+
+      document.querySelectorAll('.preset-card').forEach(card => card.classList.remove('active'));
+      const activeCard = document.getElementById('presetCard_' + value);
+      if (activeCard) activeCard.classList.add('active');
+    } else if (dropdownId === 'dropdownResolution') {
+      currentPresetState.resolution = value;
+    } else if (dropdownId === 'dropdownFormat') {
+      currentPresetState.format = value;
+    }
+  };
+
+  window.addEventListener('click', (e) => {
+    if (!e.target.closest('.custom-dropdown')) {
+      document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('open'));
+      document.querySelectorAll('.custom-dropdown-trigger').forEach(t => t.classList.remove('open'));
+    }
+  });
+
+  window.selectSidebarPreset = function(presetId) {
+    let labelHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Balanced (Recommended)</span>`;
+    if (presetId === 'custom') labelHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>By Target Size (MB / KB)</span>`;
+    if (presetId === 'percent') labelHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg><span>By Percent (Custom Level)</span>`;
+
+    selectDropdownOption('dropdownPreset', presetId, labelHTML);
+  };
+
+  // Core Engine & Batch Processing (NO Auto-Compression on Drop!)
+  let queue = [];
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const selectFileBtn = document.getElementById('selectFileBtn');
+  const queueContainer = document.getElementById('queueContainer');
+  const emptyQueueBox = document.getElementById('emptyQueueBox');
+  const downloadAllBtnHeader = document.getElementById('downloadAllBtnHeader');
+  const downloadZipBtnHeader = document.getElementById('downloadZipBtnHeader');
+  const clearQueueBtn = document.getElementById('clearQueueBtn');
+
+  const customTargetVal = document.getElementById('customTargetVal');
+  const qualitySlider = document.getElementById('qualitySlider');
+  const qualityValText = document.getElementById('qualityValText');
+  const compressNowBtn = document.getElementById('compressNowBtn');
+
+  // Modal Handles
+  const compareModal = document.getElementById('compareModal');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalOrigSize = document.getElementById('modalOrigSize');
+  const modalCompSize = document.getElementById('modalCompSize');
+  const modalSavedRatio = document.getElementById('modalSavedRatio');
+  const modalOrigVideo = document.getElementById('modalOrigVideo');
+  const modalCompVideo = document.getElementById('modalCompVideo');
+  const modalPlayBtn = document.getElementById('modalPlayBtn');
+  const modalSaveBtn = document.getElementById('modalSaveBtn');
+
+  qualitySlider.addEventListener('input', (e) => {
+    qualityValText.innerText = e.target.value + '%';
+  });
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  selectFileBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length > 0) {
+      handleFiles(Array.from(e.dataTransfer.files));
+    }
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+      handleFiles(Array.from(e.target.files));
+    }
+  });
+
+  compressNowBtn.addEventListener('click', () => {
+    const readyItems = queue.filter(i => i.status === 'staged');
+    if (readyItems.length > 0) {
+      const config = getConfig();
+      readyItems.forEach(item => {
+        item.status = 'queued';
+        item.config = config;
+        const badge = document.getElementById(`badge_${item.id}`);
+        if (badge) badge.innerText = 'Queued';
+      });
+      processNextItem();
+    } else if (queue.length === 0) {
+      fileInput.click();
+    }
+  });
+
+  function handleFiles(files) {
+    const validFiles = files.filter(f => f.type.startsWith('video/') || /\.(mp4|mov|mkv|avi|webm)$/i.test(f.name));
+    if (validFiles.length > 0) {
+      const config = getConfig();
+      for (const file of validFiles) {
+        const item = {
+          id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+          file,
+          status: 'staged',
+          progress: 0,
+          isPaused: false,
+          isCancelled: false,
+          outputBlob: null,
+          outputUrl: null,
+          originalSizeMB: (file.size / 1024 / 1024).toFixed(2),
+          compressedSizeMB: null,
+          savedRatio: 0,
+          config
+        };
+
+        queue.push(item);
+        createQueueCardDOM(item);
+      }
+    }
+  }
+
+  function getConfig() {
+    const preset = currentPresetState.preset;
+    const targetUnit = currentPresetState.targetUnit;
+    const targetVal = parseFloat(customTargetVal.value) || 10;
+
+    let targetMB = null;
+    let targetKB = null;
+
+    if (preset === 'custom') {
+      if (targetUnit === 'KB') targetKB = targetVal;
+      else targetMB = targetVal;
+    } else if (preset === 'discord') targetMB = 24.5;
+    else if (preset === 'whatsapp') targetMB = 15.5;
+    else if (preset === '5mb') targetMB = 5.0;
+
+    return {
+      preset,
+      quality: parseInt(qualitySlider.value) / 100,
+      resolution: currentPresetState.resolution,
+      format: currentPresetState.format,
+      targetMB,
+      targetKB,
+      targetUnit
+    };
+  }
+
+  function updateDownloadAllVisibility() {
+    const completedItems = queue.filter(i => i.status === 'completed' && i.outputUrl);
+    if (completedItems.length > 0) {
+      downloadZipBtnHeader.style.display = 'inline-flex';
+      downloadAllBtnHeader.style.display = 'inline-flex';
+      downloadZipBtnHeader.querySelector('span').innerText = `Download All (.ZIP)`;
+    } else {
+      downloadZipBtnHeader.style.display = 'none';
+      downloadAllBtnHeader.style.display = 'none';
+    }
+
+    if (queue.length > 0) {
+      clearQueueBtn.style.display = 'inline-flex';
+    } else {
+      clearQueueBtn.style.display = 'none';
+    }
+
+    const stagedCount = queue.filter(i => i.status === 'staged').length;
+    if (stagedCount > 0) {
+      compressNowBtn.querySelector('span').innerText = `Compress Now (${stagedCount} Video${stagedCount > 1 ? 's' : ''})`;
+    } else {
+      compressNowBtn.querySelector('span').innerText = `Compress Now`;
+    }
+  }
+
+  window.downloadAllCompleted = function() {
+    const completedItems = queue.filter(i => i.status === 'completed' && i.outputUrl);
+    completedItems.forEach((item, index) => {
+      setTimeout(() => downloadItem(item.id), index * 350);
+    });
+  };
+
+  window.clearQueue = function() {
+    queue.forEach(item => {
+      if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+      const card = document.getElementById('card_' + item.id);
+      if (card) card.remove();
+    });
+
+    queue = [];
+    emptyQueueBox.style.display = 'flex';
+    updateDownloadAllVisibility();
+  };
+
+  function createQueueCardDOM(item) {
+    emptyQueueBox.style.display = 'none';
+
+    const card = document.createElement('div');
+    card.className = 'glass-panel queue-card-item interactive-content';
+    card.id = 'card_' + item.id;
+
+    card.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 15px; font-weight: 700; color: var(--text-main);">${item.file.name}</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">${item.originalSizeMB} MB • Ready for Compression</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span id="badge_${item.id}" style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; background: rgba(35,83,50,0.1); color: var(--accent-green);">Ready</span>
+          <button id="btnPause_${item.id}" style="display:none; padding: 5px 10px; font-size: 11px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.1); background: #fff; cursor: pointer; align-items: center; gap: 4px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pause
+          </button>
+          <button id="btnCancel_${item.id}" style="padding: 5px 10px; font-size: 11px; border-radius: 8px; border: none; background: rgba(201,92,92,0.12); color: #c95c5c; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Cancel
+          </button>
+          <button id="btnDelete_${item.id}" style="padding: 6px; border: none; background: transparent; cursor: pointer; color: var(--text-muted); display: inline-flex; align-items: center;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="progressBg_${item.id}" class="progress-bar-bg" style="display: none;">
+        <div id="progressFill_${item.id}" class="progress-bar-fill"></div>
+      </div>
+
+      <div id="completedBox_${item.id}" style="display: none; justify-content: space-between; align-items: center; background: rgba(35,83,50,0.08); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(35,83,50,0.25);">
+        <div id="completedText_${item.id}" style="font-size: 13px; color: var(--accent-green); font-weight: 700;"></div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-browse" style="padding: 6px 12px; font-size: 12px; background: rgba(244,242,233,0.7); color: var(--text-main); border: 1px solid rgba(0,0,0,0.1);" onclick="openCompareModal('${item.id}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg> Compare
+          </button>
+          <button class="btn-browse" style="padding: 6px 14px; font-size: 12px;" onclick="downloadItem('${item.id}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Save Video
+          </button>
+        </div>
+      </div>
+    `;
+
+    queueContainer.appendChild(card);
+    updateDownloadAllVisibility();
+
+    const btnPause = card.querySelector(`#btnPause_${item.id}`);
+    const btnCancel = card.querySelector(`#btnCancel_${item.id}`);
+    const btnDelete = card.querySelector(`#btnDelete_${item.id}`);
+
+    btnPause.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (item.status === 'processing') {
+        item.status = 'paused';
+        item.isPaused = true;
+        btnPause.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg> Resume`;
+        document.getElementById(`badge_${item.id}`).innerText = '⏸ Paused';
+      } else if (item.status === 'paused') {
+        item.status = 'processing';
+        item.isPaused = false;
+        btnPause.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pause`;
+        document.getElementById(`badge_${item.id}`).innerText = `⚡ Encoding ${item.progress}%`;
+      }
+    });
+
+    btnCancel.addEventListener('click', (e) => {
+      e.stopPropagation();
+      item.status = 'cancelled';
+      item.isCancelled = true;
+      document.getElementById(`badge_${item.id}`).innerText = '🚫 Cancelled';
+      btnPause.style.display = 'none';
+      btnCancel.style.display = 'none';
+      document.getElementById(`progressBg_${item.id}`).style.display = 'none';
+      updateDownloadAllVisibility();
+    });
+
+    btnDelete.addEventListener('click', (e) => {
+      e.stopPropagation();
+      item.isCancelled = true;
+      if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+      card.remove();
+      queue = queue.filter(q => q.id !== item.id);
+      if (queue.length === 0) emptyQueueBox.style.display = 'flex';
+      updateDownloadAllVisibility();
+    });
+  }
+
+  function updateItemProgressUI(item, percent) {
+    item.progress = percent;
+    const fill = document.getElementById(`progressFill_${item.id}`);
+    const badge = document.getElementById(`badge_${item.id}`);
+    if (fill) fill.style.width = percent + '%';
+    if (badge && item.status === 'processing') badge.innerText = `⚡ Encoding ${percent}%`;
+  }
+
+  async function processNextItem() {
+    const item = queue.find(i => i.status === 'queued');
+    if (!item) return;
+
+    item.status = 'processing';
+
+    const badge = document.getElementById(`badge_${item.id}`);
+    const btnPause = document.getElementById(`btnPause_${item.id}`);
+    const progressBg = document.getElementById(`progressBg_${item.id}`);
+
+    if (badge) { badge.style.background = 'rgba(35,83,50,0.12)'; badge.style.color = 'var(--accent-green)'; badge.innerText = '⚡ Encoding 0%'; }
+    if (btnPause) btnPause.style.display = 'inline-flex';
+    if (progressBg) progressBg.style.display = 'block';
+
+    try {
+      const outputBlob = await compressVideoCustom(item, (percent) => {
+        updateItemProgressUI(item, percent);
+      });
+
+      if (!item.isCancelled) {
+        item.outputBlob = outputBlob;
+        item.outputUrl = URL.createObjectURL(outputBlob);
+        item.compressedSizeMB = (outputBlob.size / 1024 / 1024).toFixed(2);
+        const savedBytes = Math.max(0, item.file.size - outputBlob.size);
+        item.savedRatio = Math.round((savedBytes / item.file.size) * 100);
+        item.status = 'completed';
+
+        if (badge) { badge.style.background = 'rgba(35,83,50,0.2)'; badge.style.color = 'var(--accent-green)'; badge.innerText = '✓ Completed'; }
+        if (btnPause) btnPause.style.display = 'none';
+        if (document.getElementById(`btnCancel_${item.id}`)) document.getElementById(`btnCancel_${item.id}`).style.display = 'none';
+        if (progressBg) progressBg.style.display = 'none';
+
+        const completedBox = document.getElementById(`completedBox_${item.id}`);
+        const completedText = document.getElementById(`completedText_${item.id}`);
+        if (completedBox && completedText) {
+          completedText.innerText = `Compressed: ${item.compressedSizeMB} MB (${item.savedRatio}% Space Saved)`;
+          completedBox.style.display = 'flex';
+        }
+
+        updateDownloadAllVisibility();
+      }
+    } catch {
+      if (item.isCancelled) item.status = 'cancelled';
+    }
+
+    processNextItem();
+  }
+
+  // â”€â”€ WebM Duration Patcher â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // MediaRecorder does NOT write duration into the WebM header, so players
+  // show 0:00 as the end-time. We fix this by scanning the raw bytes for the
+  function patchWebmDuration(uint8Array, durationMs) {
+    // Duration element: ID bytes 0x44 0x89, size byte 0x88 (= 8-byte float64)
+    for (var i = 0; i < uint8Array.length - 10; i++) {
+      if (uint8Array[i] === 0x44 && uint8Array[i + 1] === 0x89 && uint8Array[i + 2] === 0x88) {
+        var view = new DataView(uint8Array.buffer, uint8Array.byteOffset + i + 3, 8);
+        view.setFloat64(0, durationMs, false); // big-endian
+        return uint8Array; // patched in-place
+      }
+    }
+    return uint8Array; // Duration element not found — return unchanged
+  }
+
+  function fixWebmDuration(blob, durationSec) {
+    return new Promise(function(resolve) {
+      if (!durationSec || isNaN(durationSec) || durationSec <= 0) { resolve(blob); return; }
+      var reader = new FileReader();
+      reader.onloadend = function() {
+        try {
+          var arr = new Uint8Array(reader.result);
+          patchWebmDuration(arr, durationSec * 1000); // timecode scale = 1 ms
+          resolve(new Blob([arr], { type: blob.type }));
+        } catch (e) { resolve(blob); }
+      };
+      reader.onerror = function() { resolve(blob); };
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // CORE COMPRESSION ENGINE - Real-Time Canvas + Proper Audio Capture
+  function compressVideoCustom(item, onProgress) {
+    return new Promise(function(resolve, reject) {
+      var file   = item.file;
+      var config = item.config;
+
+      // Video element for canvas drawing (muted for autoplay compliance)
+      var video = document.createElement('video');
+      video.src = URL.createObjectURL(file);
+      video.muted = true;
+      video.playsInline = true;
+
+      // Separate unmuted audio element for AudioContext capture
+      var audioEl = document.createElement('audio');
+      audioEl.src = video.src;
+      audioEl.muted = false;
+      audioEl.playsInline = true;
+
+      video.onloadedmetadata = function() {
+        var sourceWidth  = video.videoWidth  || 1280;
+        var sourceHeight = video.videoHeight || 720;
+        var duration     = video.duration    || 1;
+
+        // Resolution scaling
+        var targetWidth  = sourceWidth;
+        var targetHeight = sourceHeight;
+        if (config.resolution === '1080p') { targetWidth = 1920; targetHeight = 1080; }
+        else if (config.resolution === '720p')  { targetWidth = 1280; targetHeight = 720;  }
+        else if (config.resolution === '480p')  { targetWidth = 854;  targetHeight = 480;  }
+
+        // Even dimensions required by codecs
+        targetWidth  = Math.max(2, Math.round(targetWidth  / 2) * 2);
+        targetHeight = Math.max(2, Math.round(targetHeight / 2) * 2);
+
+        // Bitrate calculation
+        var targetBitrateBps = 1500000;
+        if (config.targetKB && config.targetKB > 0) {
+          targetBitrateBps = Math.max(100000, Math.round((config.targetKB * 8 * 1024) / duration));
+        } else if (config.targetMB && config.targetMB > 0) {
+          targetBitrateBps = Math.max(150000, Math.round((config.targetMB * 8 * 1024 * 1024) / duration));
+        } else if (config.quality) {
+          targetBitrateBps = Math.round(2500000 * config.quality);
+        }
+
+        // Canvas for video frames
+        var canvas = document.createElement('canvas');
+        canvas.width  = targetWidth;
+        canvas.height = targetHeight;
+        var ctx = canvas.getContext('2d', { alpha: false });
+
+        // Best supported mimeType
+        var mimeType = 'video/webm;codecs=vp9,opus';
+        if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
+        if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+
+        // Video stream from canvas at 30fps
+        var videoStream = canvas.captureStream(30);
+
+        // Capture audio from unmuted audioEl via AudioContext
+        var audioStream = null;
+        try {
+          var AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+          var audioCtx  = new AudioCtxClass();
+          var srcNode   = audioCtx.createMediaElementSource(audioEl);
+          var destNode  = audioCtx.createMediaStreamDestination();
+          srcNode.connect(destNode);
+          srcNode.connect(audioCtx.destination);
+          if (destNode.stream.getAudioTracks().length > 0) {
+            audioStream = destNode.stream;
+          }
+        } catch(e) {}
+
+        // Combine video + audio tracks
+        var allTracks = videoStream.getVideoTracks().slice();
+        if (audioStream) {
+          var aTracks = audioStream.getAudioTracks();
+          for (var ti = 0; ti < aTracks.length; ti++) allTracks.push(aTracks[ti]);
+        }
+        var combinedStream = new MediaStream(allTracks);
+
+        var mediaRecorder = new MediaRecorder(combinedStream, {
+          mimeType: mimeType,
+          videoBitsPerSecond: targetBitrateBps
+        });
+
+        var chunks = [];
+        mediaRecorder.ondataavailable = function(e) {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        mediaRecorder.onstop = function() {
+          URL.revokeObjectURL(video.src);
+          var rawBlob = new Blob(chunks, { type: 'video/webm' });
+          // Patch WebM duration metadata so players show correct end-time (not 0:00)
+          fixWebmDuration(rawBlob, duration).then(function(fixedBlob) {
+            resolve(fixedBlob);
+          });
+        };
+
+        mediaRecorder.start(250);
+
+        video.currentTime    = 0;
+        audioEl.currentTime  = 0;
+        video.playbackRate   = 1.0;
+        audioEl.playbackRate = 1.0;
+
+        var animFrameId = null;
+        var stopped     = false;
+
+        function stopRecording() {
+          if (stopped) return;
+          stopped = true;
+          cancelAnimationFrame(animFrameId);
+          video.pause();
+          audioEl.pause();
+          onProgress(100);
+          setTimeout(function() {
+            if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+          }, 500);
+        }
+
+        function drawFrame() {
+          if (item.isCancelled) {
+            cancelAnimationFrame(animFrameId);
+            video.pause();
+            audioEl.pause();
+            if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+            URL.revokeObjectURL(video.src);
+            reject(new Error('Task Cancelled'));
+            return;
+          }
+
+          if (!item.isPaused) {
+            ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
+            var percent = Math.min(99, Math.round((video.currentTime / duration) * 100));
+            onProgress(percent);
+          }
+
+          if (video.ended || video.currentTime >= duration - 0.08) {
+            stopRecording();
+          } else {
+            animFrameId = requestAnimationFrame(drawFrame);
+          }
+        }
+
+        // Start both video and audio together
+        var playVideo = video.play().catch(function() { video.muted = true; return video.play(); });
+        var playAudio = audioEl.play().catch(function() {});
+
+        Promise.all([playVideo, playAudio]).then(function() {
+          drawFrame();
+        });
+
+        // Safety net: also stop on video ended event
+        video.addEventListener('ended', stopRecording, { once: true });
+      };
+
+      video.onerror = function() { reject(new Error('Video decode failed')); };
+    });
+  }
+
+  window.downloadItem = function(id) {
+    const item = queue.find(i => i.id === id);
+    if (!item || !item.outputBlob) return;
+
+    const a = document.createElement('a');
+    a.href = item.outputUrl;
+    a.download = item.file.name.replace(/\.[^/.]+$/, "") + "_compressed.mp4";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  window.openCompareModal = function(id) {
+    const item = queue.find(i => i.id === id);
+    if (!item) return;
+
+    modalTitle.innerText = 'Compare: ' + item.file.name;
+    modalOrigSize.innerText = item.originalSizeMB + ' MB';
+    modalCompSize.innerText = item.compressedSizeMB + ' MB';
+    modalSavedRatio.innerText = item.savedRatio + '%';
+
+    modalOrigVideo.src = URL.createObjectURL(item.file);
+    modalCompVideo.src = item.outputUrl;
+
+    compareModal.classList.add('open');
+  };
+
+  closeModalBtn.addEventListener('click', () => {
+    compareModal.classList.remove('open');
+    modalOrigVideo.pause();
+    modalCompVideo.pause();
+  });
+
+  modalPlayBtn.addEventListener('click', () => {
+    if (modalOrigVideo.paused) {
+      modalOrigVideo.play();
+      modalCompVideo.play();
+      modalPlayBtn.querySelector('span').innerText = 'Pause Sync Playback';
+    } else {
+      modalOrigVideo.pause();
+      modalCompVideo.pause();
+      modalPlayBtn.querySelector('span').innerText = 'Play Sync Playback';
+    }
+  });
+
+  modalSaveBtn.addEventListener('click', () => {
+    const item = queue.find(i => i.status === 'completed');
+    if (item) downloadItem(item.id);
+  });
+</script>
+
+
+</body>
+</html>

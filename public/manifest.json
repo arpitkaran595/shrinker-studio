@@ -1,0 +1,17 @@
+{
+  "name": "Shrinker — Professional AI Powered Video Compression Studio",
+  "short_name": "Shrinker",
+  "description": "Desktop-Grade Client-Side Video Compression Studio. 100% Local Privacy.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fcfbf9",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
